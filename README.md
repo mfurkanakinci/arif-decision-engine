@@ -82,17 +82,17 @@ The passage, questions, options and markers are read in full. Requests exceeding
 | **ARIF Decision 1** | **60.94%** | **41.50%** | **52.56%** |
 | [Jev 1.13](https://docs.typesafe.ai/models) | 87.86% | 93.68% | 86.11% |
 | [Microsoft Decision 1.1](https://openrouter.ai/microsoft/microsoft-decision-1.1) | 90.07% | 93.77% | 85.38% |
-| [Karpo Decision 0.8B](https://huggingface.co/MachinePulseAI/karpo-decision-0.8B) | 62.01% | 41.67% | - |
-| [Karpo Decision 2B](https://huggingface.co/MachinePulseAI/karpo-decision-2B) | - | 63.11% | - |
+| [Karpo Decision 0.8B](https://huggingface.co/MachinePulseAI/karpo-decision-0.8B) | 62.01% | 41.67% | 60.70% |
+| [Karpo Decision 2B](https://huggingface.co/MachinePulseAI/karpo-decision-2B) | 71.71% | 63.11% | 65.82% |
 | [Karpo Decision 4B](https://huggingface.co/MachinePulseAI/karpo-decision-4B) | 81.79% | 84.63% | 78.43% |
 | [UfakZeka Karar](https://ufakzeka.com/en/ufakzeka-karar) | 29.94% | 21.69% | 71.25% |
-| [BTX24 Bilge 1B](https://huggingface.co/BTX24/BTX24-Bilge-Embedding-1B-Decision-MLP-INT4-G32) | - | 30.32% | - |
-| [Qwen3.5-4B](https://huggingface.co/Qwen/Qwen3.5-4B) | - | 74.89% | 76.58% |
-| [Bilge 9B Base FP8](https://huggingface.co/DeepZeka/DeepZeka-Bilge-9B-Base-Fused-FP8) | - | 65.76% | 50.85% |
+| [BTX24 Bilge 1B](https://huggingface.co/BTX24/BTX24-Bilge-Embedding-1B-Decision-MLP-INT4-G32) | 44.63% | 30.32% | 46.01% |
+| [Qwen3.5-4B](https://huggingface.co/Qwen/Qwen3.5-4B) | 66.71% | 74.89% | 76.58% |
+| [Bilge 9B Base FP8](https://huggingface.co/DeepZeka/DeepZeka-Bilge-9B-Base-Fused-FP8) | 66.85% | 65.76% | 50.85% |
 
 Each column shows accuracy over the full test set. ARIF answered 3,112, 486 and 2,247 questions correctly, respectively. On HakemBench, questions about the same passage were grouped into 2,346 requests. Ordinal scores had to match exactly.
 
-HakemBench results for Jev, UfakZeka Karar and Qwen were calculated from [published predictions](https://github.com/ufakai/ufakzeka-karar/tree/a5b9ff2464a39bdda02e13d22db2c09adce59100/results/step9/runs). A hyphen marks a test without a full result. Some results were seen during development.
+HakemBench results for Jev, UfakZeka Karar and Qwen were calculated from [published predictions](https://github.com/ufakai/ufakzeka-karar/tree/a5b9ff2464a39bdda02e13d22db2c09adce59100/results/step9/runs). For BTX24, binary and ordinal answers were presented as labeled options. Some results were seen during development.
 
 ARIF accuracy was measured on an NVIDIA L4. CPU latency was measured separately.
 
@@ -160,7 +160,7 @@ Metin, sorular, seçenekler ve işaretler bir arada eksiksiz okunur. Toplam 1.53
 
 [Karşılaştırma tablosunda](#benchmarks) her testte doğru yanıtlanan soruların oranı gösterilir. ARIF ile TurkReason’da 5.107 sorunun 3.112’si, ARC-TR’de 1.171 sorunun 486’sı, HakemBench’te 4.275 sorunun 2.247’si doğru yanıtlandı. HakemBench’te aynı metne bağlı sorular 2.346 istekte birleştirildi. Dereceli sorularda tam eşleşme arandı.
 
-Jev, UfakZeka Karar ve Qwen için HakemBench sonuçları [yayımlanan yanıtlardan](https://github.com/ufakai/ufakzeka-karar/tree/a5b9ff2464a39bdda02e13d22db2c09adce59100/results/step9/runs) hesaplandı. Tam sonuç bulunmayan hücrelerde kısa çizgi kullanıldı. Bazı sonuçlar geliştirme sırasında görüldü.
+Jev, UfakZeka Karar ve Qwen için HakemBench sonuçları [yayımlanan yanıtlardan](https://github.com/ufakai/ufakzeka-karar/tree/a5b9ff2464a39bdda02e13d22db2c09adce59100/results/step9/runs) hesaplandı. BTX24 için ikili ve dereceli sorular çoktan seçmeli biçimde sunuldu. Bazı sonuçlar geliştirme sırasında görüldü.
 
 ARIF’in doğruluğu NVIDIA L4 üzerinde ölçüldü. İşlemci süresi ayrı bir örneklemde ölçüldü.
 
