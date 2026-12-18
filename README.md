@@ -1,6 +1,6 @@
 # ARIF Decision Engine
 
-[English](#english) · [Türkçe](#türkçe) · [Benchmarks / Test sonuçları](#benchmarks)
+[English](#english) · [Türkçe](#türkçe) · [Small models / Küçük modeller](#small-decision-models) · [Benchmarks / Test sonuçları](#benchmarks)
 
 [Built with Bilge](https://bilge.gov.tr/license) · [Bilge ile geliştirilmiştir](https://bilge.gov.tr/license)
 
@@ -9,6 +9,20 @@
 ARIF Decision Engine is a Rust runtime for [ARIF Decision 1](https://huggingface.co/mfurkanakinci/ARIF-Decision-1) on the CPU. A single JSON request can contain several questions about the same Turkish passage. The engine scores all questions in one forward pass.
 
 The Rust engine runs the entire model in a single OpenVINO graph. Inference requires no Python installation, separate adapter or remote service.
+
+### Small decision models
+
+Five models with up to 1.3 billion parameters were evaluated on three Turkish tests. The last two columns report accuracy on the 394 law questions in TurkReason and the 308 in HakemBench. Both subsets also count toward the overall scores.
+
+| Model | TurkReason | ARC-TR | HakemBench | TurkReason law | HakemBench law |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| **ARIF Decision 1** | **60.94%** | **41.50%** | **52.56%** | **78.17%** | **69.16%** |
+| [BTX24 Bilge 1B](https://huggingface.co/BTX24/BTX24-Bilge-Embedding-1B-Decision-MLP-INT4-G32) | 44.63% | 30.32% | 46.01% | 71.07% | 63.64% |
+| [Karpo Decision 0.8B](https://huggingface.co/MachinePulseAI/karpo-decision-0.8B) | 62.01% | 41.67% | 60.70% | 67.77% | 54.87% |
+| [Kev 0.8B](https://huggingface.co/jaredpalmer/kev-0.8b) | 47.46% | 41.93% | 50.88% | 54.82% | 54.87% |
+| [Laya-TR-Karar v2](https://huggingface.co/hayriyigit/laya-tr-karar) | 26.57% | 24.59% | 45.89% | 39.09% | 44.16% |
+
+Kev was tested in Turkish without translation. Laya limits each option to 48 tokens. For BTX24, binary and ordinal answers were presented as labeled options.
 
 ### Example request
 
@@ -92,7 +106,7 @@ The passage, questions, options and markers are read in full. Requests exceeding
 
 Each column shows accuracy over the full test set. ARIF answered 3,112, 486 and 2,247 questions correctly, respectively. On HakemBench, questions about the same passage were grouped into 2,346 requests. Ordinal scores had to match exactly.
 
-HakemBench results for Jev, UfakZeka Karar and Qwen were calculated from [published predictions](https://github.com/ufakai/ufakzeka-karar/tree/a5b9ff2464a39bdda02e13d22db2c09adce59100/results/step9/runs). For BTX24, binary and ordinal answers were presented as labeled options. Some results were seen during development.
+HakemBench results for Jev, UfakZeka Karar and Qwen were calculated from [published predictions](https://github.com/ufakai/ufakzeka-karar/tree/a5b9ff2464a39bdda02e13d22db2c09adce59100/results/step9/runs). Some results were seen during development.
 
 ARIF accuracy was measured on an NVIDIA L4. CPU latency was measured separately.
 
@@ -110,6 +124,12 @@ With the Rust engine kept in memory, median latency was **376.1 ms** on six thre
 ARIF Decision Engine, [ARIF Decision 1](https://huggingface.co/mfurkanakinci/ARIF-Decision-1) modelini yerel işlemcide çalıştıran Rust motorudur. Aynı Türkçe metin hakkında birden çok soru tek bir JSON isteğinde gönderilebilir. Sorular tek geçişte puanlanır.
 
 Modelin tamamı tek bir OpenVINO grafiğinde çalışır. Çıkarım için Python kurulumu, ayrı bir adaptör veya uzak bir hizmet gerekmez.
+
+### Küçük karar modelleri
+
+[Küçük modeller tablosunda](#small-decision-models) en fazla 1,3 milyar parametreli beş model karşılaştırıldı. İlk üç sütun testlerin tamamındaki doğru yanıt oranlarını gösterir. Son iki sütunda genel puanlara da dahil olan hukuk sorularının sonuçları verildi. TurkReason’da 394, HakemBench’te 308 hukuk sorusu var.
+
+Kev’e sorular Türkçe verildi. Laya’nın seçenek başına 48 parçalık sınırı korundu. BTX24 için ikili ve dereceli sorular çoktan seçmeli biçimde sunuldu.
 
 ### Örnek istek
 
@@ -160,7 +180,7 @@ Metin, sorular, seçenekler ve işaretler bir arada eksiksiz okunur. Toplam 1.53
 
 [Karşılaştırma tablosunda](#benchmarks) her testte doğru yanıtlanan soruların oranı gösterilir. ARIF ile TurkReason’da 5.107 sorunun 3.112’si, ARC-TR’de 1.171 sorunun 486’sı, HakemBench’te 4.275 sorunun 2.247’si doğru yanıtlandı. HakemBench’te aynı metne bağlı sorular 2.346 istekte birleştirildi. Dereceli sorularda tam eşleşme arandı.
 
-Jev, UfakZeka Karar ve Qwen için HakemBench sonuçları [yayımlanan yanıtlardan](https://github.com/ufakai/ufakzeka-karar/tree/a5b9ff2464a39bdda02e13d22db2c09adce59100/results/step9/runs) hesaplandı. BTX24 için ikili ve dereceli sorular çoktan seçmeli biçimde sunuldu. Bazı sonuçlar geliştirme sırasında görüldü.
+Jev, UfakZeka Karar ve Qwen için HakemBench sonuçları [yayımlanan yanıtlardan](https://github.com/ufakai/ufakzeka-karar/tree/a5b9ff2464a39bdda02e13d22db2c09adce59100/results/step9/runs) hesaplandı. Bazı sonuçlar geliştirme sırasında görüldü.
 
 ARIF’in doğruluğu NVIDIA L4 üzerinde ölçüldü. İşlemci süresi ayrı bir örneklemde ölçüldü.
 
