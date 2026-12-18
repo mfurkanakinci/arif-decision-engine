@@ -10,6 +10,8 @@ ARIF Decision Engine is a Rust runtime for [ARIF Decision 1](https://huggingface
 
 The Rust engine runs the entire model in a single OpenVINO graph. Inference requires no Python installation, separate adapter or remote service.
 
+**Version 1.0.1** adds experimental `confidence` for multiple-choice, yes/no and ordinal questions. The model weights are unchanged. Each answer is selected before calibration, so the same scores give the same choice. Use the [matching model configuration](https://huggingface.co/mfurkanakinci/ARIF-Decision-1/blob/v1.0.1/config.json) with this engine.
+
 ### Small decision models
 
 Five models with up to 1.3 billion parameters were evaluated on three Turkish tests. The last two columns report accuracy on the 394 law questions in TurkReason and the 308 in HakemBench. Both subsets also count toward the overall scores.
@@ -60,16 +62,33 @@ The following JSON request uses the fictional trail description from the model c
 
 ### Command line
 
-The local Linux build uses Rust, Cargo, a C++17 compiler, GCC with OpenMP and OpenVINO 2026.5.1. The CPU package contains `arif.xml`, `arif.bin`, `config.json` and `tokenizer.json`. The command below assumes the compiled binary and the CPU package are present, with the Turkish example saved as `istek.json`.
+Run the commands from the repository root on Linux x86-64 with stable Rust, Cargo, a C++17 compiler and Python 3. The Python package supplies OpenVINO headers and shared libraries for the build. Keep the library path set when running the engine.
 
 ```bash
-./bilge-decision decide --model ./ARIF-Decision-1-CPU-i8 --threads 6 --input istek.json
+python3 -m venv .venv
+.venv/bin/python -m pip install openvino==2026.5.1
+export OPENVINO_HOME="$(.venv/bin/python -c 'import openvino, pathlib; print(pathlib.Path(openvino.__file__).parent)')"
+export LD_LIBRARY_PATH="$OPENVINO_HOME/libs${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+cargo build --release --locked
+cargo test --release --locked
 ```
 
-For repeated requests, `stream` loads the model once and reads one JSON object per line. One result or error is returned for each nonempty line. Inference runs without Python.
+Download the INT8 files and run the [example](examples/istek.json). If the 1.0.0 weights are already installed, only `config.json` needs to be replaced alongside the updated engine.
 
 ```bash
-./bilge-decision stream --model ./ARIF-Decision-1-CPU-i8 --threads 6 < istekler.jsonl
+mkdir -p model
+for file in arif.xml arif.bin tokenizer.json config.json
+do
+  curl -fL --retry 3 -o "model/$file" \
+    "https://huggingface.co/mfurkanakinci/ARIF-Decision-1/resolve/v1.0.1/$file" || exit 1
+done
+target/release/bilge-decision decide --model model --threads 6 --input examples/istek.json
+```
+
+For repeated requests, `stream` loads the model once and reads one JSON object per line. One result or error is returned for each nonempty line.
+
+```bash
+target/release/bilge-decision stream --model model --threads 6 < examples/istekler.jsonl
 ```
 
 ### Response fields
@@ -81,7 +100,12 @@ The `answers` array follows the order of the questions.
 | `question_type` | Type of question |
 | `answer` | Text of the highest-scoring option |
 | `index` | Zero-based position of the selected option |
-| `probabilities` | Probabilities for all options in input order |
+| `probabilities` | Adjusted probabilities in input order |
+| `confidence` | Probability of the selected option, equal to `probabilities[index]` |
+| `calibrated` | Whether a temperature was applied |
+| `confidence_status` | `experimental` when calibrated, otherwise `unavailable` |
+
+Each question type has a separate temperature in `decision_calibration.openvino_i8`. If no coefficient is available, the answer is still returned and both probability fields are `null`. Invalid coefficients are rejected. On the INT8 CPU run, mean confidence was 53.22% for 1,171 ARC-TR questions, with 41.76% accuracy. On the 394 TurkReason law questions, mean confidence was 66.44% and accuracy was 78.43%. Confidence can run high or low depending on the task.
 
 For the first question, 0 refers to the coast, 1 to the forest and 2 to the summit. If you reorder the options, the indices follow the new order.
 
@@ -108,7 +132,7 @@ Each column shows accuracy over the full test set. ARIF answered 3,112, 486 and 
 
 HakemBench results for Jev, UfakZeka Karar and Qwen were calculated from [published predictions](https://github.com/ufakai/ufakzeka-karar/tree/a5b9ff2464a39bdda02e13d22db2c09adce59100/results/step9/runs). Some results were seen during development.
 
-ARIF accuracy was measured on an NVIDIA L4. CPU latency was measured separately.
+The accuracy tables report the original NVIDIA L4 measurements in BF16. The latency figures below were measured with version 1.0.0.
 
 ### CPU latency
 
@@ -124,6 +148,8 @@ With the Rust engine kept in memory, median latency was **376.1 ms** on six thre
 ARIF Decision Engine, [ARIF Decision 1](https://huggingface.co/mfurkanakinci/ARIF-Decision-1) modelini yerel işlemcide çalıştıran Rust motorudur. Aynı Türkçe metin hakkında birden çok soru tek bir JSON isteğinde gönderilebilir. Sorular tek geçişte puanlanır.
 
 Modelin tamamı tek bir OpenVINO grafiğinde çalışır. Çıkarım için Python kurulumu, ayrı bir adaptör veya uzak bir hizmet gerekmez.
+
+**1.0.1 sürümünde** çoktan seçmeli, ikili ve dereceli sorulara deneysel bir güven değeri (`confidence`) eklendi. Model ağırlıkları aynı kaldı. Cevap kalibrasyondan önce seçildiği için aynı puanlarla aynı seçenek işaretlenir. Motorla birlikte [aynı sürümün ayar dosyası](https://huggingface.co/mfurkanakinci/ARIF-Decision-1/blob/v1.0.1/config.json) kullanılır.
 
 ### Küçük karar modelleri
 
@@ -147,16 +173,16 @@ Model kartındaki kurmaca parkur tanıtımı için üç farklı türde soru ayn�
 
 ### Komut satırından kullanım
 
-Yerel Linux derlemesinde Rust, Cargo, C++17 derleyicisi, OpenMP destekli GCC ve OpenVINO 2026.5.1 kullanıldı. CPU paketi `arif.xml`, `arif.bin`, `config.json` ve `tokenizer.json` dosyalarını içerir. Aşağıdaki komutta derlenmiş programın ve CPU paketinin hazır olduğu, Türkçe örneğin `istek.json` olarak kaydedildiği varsayılır.
+Linux x86-64 üzerinde güncel kararlı Rust, Cargo, C++17 derleyicisi ve Python 3 ile [derleme ve indirme komutları](#command-line) depo kökünde çalıştırılır. OpenVINO başlıkları ve kitaplıkları Python paketinden alınır. Motor çalışırken `LD_LIBRARY_PATH` ayarı korunur. 1.0.0 ağırlıkları varsa yeni motorla birlikte model klasöründe yalnızca `config.json` dosyasının yenilenmesi yeterlidir.
 
 ```bash
-./bilge-decision decide --model ./ARIF-Decision-1-CPU-i8 --threads 6 --input istek.json
+target/release/bilge-decision decide --model model --threads 6 --input examples/istek.json
 ```
 
-Art arda gelen isteklerde `stream` ile model bir kez açılır. Her satırdan bir JSON nesnesi okunur. Boş olmayan her satır için bir sonuç ya da hata döner. Çıkarım sırasında Python gerekmez.
+Art arda gelen isteklerde `stream` ile model bir kez açılır. Her satırdan bir JSON nesnesi okunur. Boş olmayan her satır için bir sonuç ya da hata döner.
 
 ```bash
-./bilge-decision stream --model ./ARIF-Decision-1-CPU-i8 --threads 6 < istekler.jsonl
+target/release/bilge-decision stream --model model --threads 6 < examples/istekler.jsonl
 ```
 
 ### Sonuç alanları
@@ -168,7 +194,12 @@ Art arda gelen isteklerde `stream` ile model bir kez açılır. Her satırdan bi
 | `question_type` | Sorunun türü |
 | `answer` | En yüksek puanı alan seçeneğin metni |
 | `index` | Bu seçeneğin sıfırdan başlayan sıra numarası |
-| `probabilities` | Bütün seçeneklerin istek sırasındaki olasılıkları |
+| `probabilities` | Seçeneklerin giriş sırasındaki düzeltilmiş olasılıkları |
+| `confidence` | Seçilen cevabın olasılığı, `probabilities[index]` |
+| `calibrated` | Sıcaklık katsayısının uygulanıp uygulanmadığı |
+| `confidence_status` | Düzeltme uygulandıysa `experimental`, diğer durumda `unavailable` |
+
+Her soru türü için `decision_calibration.openvino_i8` bölümünden ayrı bir katsayı okunur. Katsayı yoksa cevap yine verilir, olasılıklar ve güven değeri boş (`null`) kalır. Geçersiz katsayılar reddedilir. INT8 ile işlemcide yanıtlanan 1.171 ARC-TR sorusunda ortalama güven %53,22, doğru yanıt oranı %41,76 oldu. TurkReason’daki 394 hukuk sorusunda ise ortalama güven %66,44, doğru yanıt oranı %78,43 oldu. Güven değeri göreve göre isabetin üstünde veya altında kalabilir.
 
 İlk soruda 0 kıyı, 1 orman, 2 zirve parkurunu gösterir. Seçeneklerin sırası değiştiğinde sıra numarasının anlamı da değişir.
 
@@ -182,7 +213,7 @@ Metin, sorular, seçenekler ve işaretler bir arada eksiksiz okunur. Toplam 1.53
 
 Jev, UfakZeka Karar ve Qwen için HakemBench sonuçları [yayımlanan yanıtlardan](https://github.com/ufakai/ufakzeka-karar/tree/a5b9ff2464a39bdda02e13d22db2c09adce59100/results/step9/runs) hesaplandı. Bazı sonuçlar geliştirme sırasında görüldü.
 
-ARIF’in doğruluğu NVIDIA L4 üzerinde ölçüldü. İşlemci süresi ayrı bir örneklemde ölçüldü.
+Doğruluk tablolarında NVIDIA L4 üzerinde BF16 ile alınan ilk sonuçlar yer alır. Aşağıdaki işlemci süreleri 1.0.0 sürümünde ölçüldü.
 
 ### İşlemci süresi
 

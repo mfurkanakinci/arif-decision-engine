@@ -1,0 +1,6 @@
+/target/
+/.venv/
+/model/
+/ARIF-Decision-1-CPU-i8/
+*.bin
+*.safetensors

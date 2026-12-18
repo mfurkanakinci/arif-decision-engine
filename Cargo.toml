@@ -1,0 +1,27 @@
+[package]
+name = "arif-decision-engine"
+version = "1.0.1"
+edition = "2021"
+license = "Apache-2.0"
+repository = "https://github.com/mfurkanakinci/arif-decision-engine"
+description = "Rust and OpenVINO CPU runtime for ARIF Decision 1"
+publish = false
+
+[[bin]]
+name = "bilge-decision"
+path = "src/main.rs"
+
+[dependencies]
+clap = { version = "4.5", features = ["derive"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+thiserror = "2.0"
+tokenizers = { version = "0.21", default-features = false, features = ["onig"] }
+
+[build-dependencies]
+cc = "1.2"
+
+[profile.release]
+strip = true
+lto = "thin"
+codegen-units = 1
